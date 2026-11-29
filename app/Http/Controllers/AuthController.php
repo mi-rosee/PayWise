@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-<<<<<<< HEAD
     public function showLogin()
     {
         return view('auth.login');
@@ -22,7 +21,7 @@ class AuthController extends Controller
 
     public function showAdminDashboard()
     {
-        return view('auth.admindb');
+        return view('admin.dashboard');
     }
 
     public function showEmployeeDashboard()
@@ -30,23 +29,6 @@ class AuthController extends Controller
         return view('employee.dashboard');
     }
 
-    public function register(Request $request)
-    {
-        $validated = $request->validate([
-            'first_name'   => ['required', 'string', 'max:255'],
-            'last_name'    => ['required', 'string', 'max:255'],
-            'email'        => ['required', 'email', 'max:255', 'unique:users,email'],
-            'company_code' => ['nullable', 'string', 'max:255'],
-            'role'         => ['nullable', 'string', 'max:255'],
-            'password'     => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
-
-        $user = User::create([
-            'first_name'   => $validated['first_name'],
-            'last_name'    => $validated['last_name'],
-            'email'        => $validated['email'],
-            'company_code' => $validated['company_code'] ?? null,
-=======
     public function register(Request $request)
     {
         $validated = $request->validate([
@@ -63,7 +45,6 @@ class AuthController extends Controller
             'last_name'    => $validated['lastName'],
             'work_email'   => $validated['workEmail'],
             'company_code' => $validated['companyCode'] ?? null,
->>>>>>> 0b9b54c578ba0190fd490b49e8a79c43769e2367
             'role'         => $validated['role'] ?? 'Employee',
             'password'     => Hash::make($validated['password']),
         ]);
@@ -71,7 +52,17 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('employee.dashboard')
+        $isAdmin = in_array($user->role, ['HR / Admin', 'Payroll Admin', 'HR', 'Administrator']);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message'  => 'Account created successfully.',
+                'user'     => $user,
+                'redirect' => $isAdmin ? route('admin.dashboard') : route('employee.dashboard'),
+            ], 201);
+        }
+
+        return redirect($isAdmin ? route('admin.dashboard') : route('employee.dashboard'))
             ->with('status', 'Account created successfully.');
     }
 
@@ -87,34 +78,40 @@ class AuthController extends Controller
             ? 'work_email'
             : 'id';
 
+        $remember = $request->boolean('remember');
+
         if (! Auth::attempt([
             $loginField => $credentials['identifier'],
             'password'  => $credentials['password'],
-<<<<<<< HEAD
         ], $remember)) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Invalid email/ID or password.',
+                ], 401);
+            }
+
             return back()
                 ->withInput($request->only('identifier', 'role_tab'))
                 ->withErrors(['identifier' => 'Invalid email/ID or password.']);
-=======
-        ])) {
-            return response()->json([
-                'message' => 'Invalid email/ID or password.',
-            ], 401);
->>>>>>> 0b9b54c578ba0190fd490b49e8a79c43769e2367
         }
 
+        $request->session()->regenerate();
         $user = Auth::user();
-        $token = $user->createToken('paywise-token')->plainTextToken;
 
         $isAdmin = in_array($user->role, ['HR / Admin', 'Payroll Admin', 'HR', 'Administrator'])
             || ($credentials['role_tab'] ?? '') === 'HR / Admin';
 
-<<<<<<< HEAD
-        if ($isAdmin) {
-            return redirect()->route('admin.dashboard');
+        $redirectUrl = $isAdmin ? route('admin.dashboard') : route('employee.dashboard');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message'  => 'Login successful.',
+                'user'     => $user,
+                'redirect' => $redirectUrl,
+            ]);
         }
 
-        return redirect()->route('employee.dashboard');
+        return redirect($redirectUrl);
     }
 
     public function logout(Request $request)
@@ -124,13 +121,5 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
-=======
-        return response()->json([
-            'message' => 'Login successful.',
-            'token'   => $token,
-            'user'    => $user,
-            'role'    => $isAdmin ? 'admin' : 'employee',
-        ]);
->>>>>>> 0b9b54c578ba0190fd490b49e8a79c43769e2367
     }
 }

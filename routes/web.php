@@ -49,3 +49,13 @@ Route::post('/employee/leave', function (Illuminate\Http\Request $request) {
 
     return back()->with('status', 'Leave request submitted for review.');
 })->name('employee.leave.store');
+
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', fn () => view('admin.dashboard'))->name('dashboard');
+    Route::get('/employees', fn () => view('admin.employees'))->name('employees');
+    Route::get('/attendance', fn () => view('admin.attendance'))->name('attendance');
+    Route::get('/payroll-processing', fn () => view('admin.payroll-processing'))->name('payroll.processing');
+    Route::get('/payslips', fn () => view('admin.payslips'))->name('payslips');
+    Route::get('/reports', fn () => view('admin.reports'))->name('reports');
+    Route::get('/settings', fn () => view('admin.settings'))->name('settings');
+});
