@@ -1,61 +1,82 @@
 <?php
 
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Management;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Employee\PortalController;
+use App\Http\Controllers\PayslipPrintController;
 use Illuminate\Support\Facades\Route;
 
+/* ---------- Public / auth ---------- */
 Route::get('/', [AuthController::class, 'showLogin'])->name('home');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-Route::post('/register', [AuthController::class, 'register']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::get('/employee/dashboard', [AuthController::class, 'showEmployeeDashboard'])
-    ->name('employee.dashboard');
+/* ---------- Any signed-in user ---------- */
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [AuthController::class, 'redirectHome'])->name('dashboard');
+    Route::get('/payslips/{payslip}/print', [PayslipPrintController::class, 'show'])->name('payslips.print');
+});
 
-Route::get('/employee/payslips', fn () => view('employee.payslips'))
-    ->name('employee.payslips');
+/* ---------- Employee portal ---------- */
+Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee.')->group(function () {
+    Route::get('/dashboard', [PortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/payslips', [PortalController::class, 'payslips'])->name('payslips');
+    Route::get('/attendance', [PortalController::class, 'attendance'])->name('attendance');
+    Route::get('/leave', [PortalController::class, 'attendance'])->name('leave');
+    Route::post('/leave', [PortalController::class, 'storeLeave'])->name('leave.store');
+    Route::get('/profile', [PortalController::class, 'profile'])->name('profile');
+    Route::put('/profile', [PortalController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profile/password', [PortalController::class, 'updatePassword'])->name('profile.password');
+});
 
-Route::get('/employee/attendance', fn () => view('employee.attendance'))
-    ->name('employee.attendance');
+/* ---------- Admin area ---------- */
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
-Route::get('/employee/leave', fn () => view('employee.attendance'))
-    ->name('employee.leave');
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports');
+        Route::get('/reports/export/{type}', [Admin\ReportController::class, 'export'])->name('reports.export');
 
-Route::get('/employee/profile', fn () => view('employee.profile'))
-    ->name('employee.profile');
+        Route::get('/employees', [Admin\EmployeeController::class, 'index'])->name('employees');
+        Route::post('/employees', [Admin\EmployeeController::class, 'store'])->name('employees.store');
+        Route::put('/employees/{employee}', [Admin\EmployeeController::class, 'update'])->name('employees.update');
+        Route::delete('/employees/{employee}', [Admin\EmployeeController::class, 'destroy'])->name('employees.destroy');
 
-Route::put('/employee/profile', fn (Illuminate\Http\Request $request) => back()->with('status', 'Profile details updated.'))
-    ->name('employee.profile.update');
+        Route::get('/attendance', [Admin\AttendanceController::class, 'index'])->name('attendance');
+        Route::post('/attendance', [Admin\AttendanceController::class, 'store'])->name('attendance.store');
+        Route::delete('/attendance/{log}', [Admin\AttendanceController::class, 'destroy'])->name('attendance.destroy');
+        Route::patch('/leaves/{leave}', [Admin\AttendanceController::class, 'reviewLeave'])->name('leaves.review');
 
-Route::put('/employee/profile/password', fn (Illuminate\Http\Request $request) => back()->with('status', 'Password updated.'))
-    ->name('employee.profile.password');
+        Route::get('/payroll-processing', [Admin\PayrollController::class, 'index'])->name('payroll.processing');
+        Route::post('/payroll-processing/run', [Admin\PayrollController::class, 'run'])->name('payroll.run');
+        Route::post('/payroll-processing/{period}/lock', [Admin\PayrollController::class, 'lock'])->name('payroll.lock');
+        Route::post('/payroll-processing/{period}/unlock', [Admin\PayrollController::class, 'unlock'])->name('payroll.unlock');
 
-Route::get('/admin/dashboard', [AuthController::class, 'showAdminDashboard'])
-    ->name('admin.dashboard');
+        Route::get('/payslips', [Admin\PayslipController::class, 'index'])->name('payslips');
+        Route::post('/payslips/generate', [Admin\PayslipController::class, 'generate'])->name('payslips.generate');
+        Route::post('/payslips/send', [Admin\PayslipController::class, 'send'])->name('payslips.send');
 
-Route::get('/management/dashboard', fn () => view('employee.dashboard'))
-    ->name('management.dashboard');
+        Route::get('/settings', [Admin\SettingController::class, 'index'])->name('settings');
+        Route::put('/settings', [Admin\SettingController::class, 'update'])->name('settings.update');
+        Route::put('/settings/users/{user}', [Admin\SettingController::class, 'updateRole'])->name('settings.roles');
+    });
+});
 
-Route::post('/employee/leave', function (Illuminate\Http\Request $request) {
-    $request->validate([
-        'leave_type' => ['required', 'string', 'max:100'],
-        'start_date' => ['required', 'date'],
-        'end_date'   => ['required', 'date', 'after_or_equal:start_date'],
-        'reason'     => ['nullable', 'string', 'max:500'],
-    ]);
+/* ---------- Management area (Management role; admins may also open it) ---------- */
+Route::middleware(['auth', 'role:management,admin'])->prefix('management')->name('management.')->group(function () {
+    Route::get('/dashboard', [Management\DashboardController::class, 'index'])->name('dashboard');
 
-    return back()->with('status', 'Leave request submitted for review.');
-})->name('employee.leave.store');
+    Route::get('/payroll-processing', [Management\PayrollController::class, 'index'])->name('payroll.processing');
+    Route::post('/payroll-processing/run', [Management\PayrollController::class, 'run'])->name('payroll.run');
+    Route::post('/payroll-processing/{period}/lock', [Management\PayrollController::class, 'lock'])->name('payroll.lock');
+    Route::post('/payroll-processing/{period}/unlock', [Management\PayrollController::class, 'unlock'])->name('payroll.unlock');
 
-Route::prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', fn () => view('admin.dashboard'))->name('dashboard');
-    Route::get('/employees', fn () => view('admin.employees'))->name('employees');
-    Route::get('/attendance', fn () => view('admin.attendance'))->name('attendance');
-    Route::get('/payroll-processing', fn () => view('admin.payroll-processing'))->name('payroll.processing');
-    Route::get('/payslips', fn () => view('admin.payslips'))->name('payslips');
-    Route::get('/reports', fn () => view('admin.reports'))->name('reports');
-    Route::get('/settings', fn () => view('admin.settings'))->name('settings');
+    Route::get('/reports', [Management\ReportController::class, 'index'])->name('reports');
+    Route::get('/reports/export/{type}', [Management\ReportController::class, 'export'])->name('reports.export');
 });

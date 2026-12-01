@@ -12,45 +12,38 @@
     <script>
         tailwind.config = {
             darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#064e3b',
-                            100: '#065f46',
-                            600: '#10B981',
-                            700: '#059669',
-                            800: '#047857',
-                        },
-                        sidebar: {
-                            bg: '#030712',
-                            active: '#0e3b3a',
-                            accent: '#2dd4bf',
-                        }
-                    }
+            theme: { extend: {
+                fontFamily: { sans: ['Inter', 'sans-serif'] },
+                colors: {
+                    brand: { 50: '#064e3b', 100: '#065f46', 600: '#10B981', 700: '#059669', 800: '#047857' },
+                    sidebar: { bg: '#030712', active: '#0e3b3a', accent: '#2dd4bf' }
                 }
-            }
+            } }
         }
     </script>
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #020617;
-        }
-        .glow-emerald {
-            box-shadow: 0 0 25px rgba(16, 185, 129, 0.12);
-        }
+        body { font-family: 'Inter', sans-serif; background-color: #020617; }
+        .glow-emerald { box-shadow: 0 0 25px rgba(16, 185, 129, 0.12); }
     </style>
 </head>
 <body class="min-h-screen flex bg-[#020617] text-slate-100 antialiased selection:bg-emerald-500 selection:text-slate-950">
+@php
+    $me = auth()->user();
+    $isAdmin = $me->isAdmin();
+    // [route, active pattern, label, visible to Management too?]
+    $nav = [
+        ['admin.dashboard',          'admin.dashboard',    'Dashboard',          true],
+        ['admin.employees',          'admin.employees*',   'Employees',          false],
+        ['admin.attendance',         'admin.attendance*',  'Attendance & Leave', false],
+        ['admin.payroll.processing', 'admin.payroll.*',    'Payroll Processing', false],
+        ['admin.payslips',           'admin.payslips*',    'Payslips',           false],
+        ['admin.reports',            'admin.reports*',     'Reports',            true],
+        ['admin.settings',           'admin.settings*',    'System Settings',    false],
+    ];
+@endphp
 
-    <!-- Left Sidebar -->
     <aside class="w-64 shrink-0 bg-sidebar-bg border-r border-slate-800/80 text-slate-300 flex flex-col justify-between min-h-screen select-none">
         <div>
-            <!-- PayWise Gradient Wallet Logo -->
             <div class="px-5 pt-5 pb-6 flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-emerald-400 p-0.5 flex items-center justify-center shadow-lg shrink-0">
                     <div class="w-full h-full bg-slate-950 rounded-[6px] flex items-center justify-center">
@@ -60,140 +53,58 @@
                 <span class="font-extrabold text-lg text-white tracking-tight">Pay<span class="text-emerald-400">Wise</span></span>
             </div>
 
-            <!-- Main Navigation -->
             <nav class="px-3 space-y-1.5 text-[13px]">
-                <a
-                    href="{{ route('admin.dashboard') }}"
-                    class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-white border border-transparent' }}"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
-                    <span>Dashboard</span>
-                </a>
-
-                <a
-                    href="{{ route('admin.employees') }}"
-                    class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition-colors {{ request()->routeIs('admin.employees') ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-white border border-transparent' }}"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.employees') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
-                    <span>Employees</span>
-                </a>
-
-                <a
-                    href="{{ route('admin.attendance') }}"
-                    class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition-colors {{ request()->routeIs('admin.attendance') ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-white border border-transparent' }}"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.attendance') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
-                    <span>Attendance &amp; Leave</span>
-                </a>
-
-                <a
-                    href="{{ route('admin.payroll.processing') }}"
-                    class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition-colors {{ request()->routeIs('admin.payroll.processing') ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-white border border-transparent' }}"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.payroll.processing') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
-                    <span>Payroll Processing</span>
-                </a>
-
-                <a
-                    href="{{ route('admin.payslips') }}"
-                    class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition-colors {{ request()->routeIs('admin.payslips') ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-white border border-transparent' }}"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.payslips') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
-                    <span>Payslips</span>
-                </a>
-
-                <a
-                    href="{{ route('admin.reports') }}"
-                    class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition-colors {{ request()->routeIs('admin.reports') ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-white border border-transparent' }}"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.reports') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
-                    <span>Reports</span>
-                </a>
-
-                <a
-                    href="{{ route('admin.settings') }}"
-                    class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition-colors {{ request()->routeIs('admin.settings') ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-white border border-transparent' }}"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.settings') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
-                    <span>System Settings</span>
-                </a>
+                @foreach ($nav as [$route, $pattern, $label, $mgmt])
+                    @if ($isAdmin || $mgmt)
+                        @php $active = request()->routeIs($pattern); @endphp
+                        <a href="{{ route($route) }}"
+                           class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition-colors {{ $active ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-900 hover:text-white border border-transparent' }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $active ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
+                            <span>{{ $label }}</span>
+                        </a>
+                    @endif
+                @endforeach
             </nav>
         </div>
 
-        <div class="p-4 border-t border-slate-800/80 text-[11px] text-slate-400">
-            <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                Administrator Mode
-            </span>
+        <div class="p-4 border-t border-slate-800/80 text-[11px] text-slate-400 space-y-3">
+            <div>
+                <p class="text-xs font-semibold text-white truncate">{{ $me->name }}</p>
+                <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>{{ $me->role }}
+                </span>
+            </div>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-rose-400 hover:bg-rose-500/10 transition-colors font-semibold text-xs">
+                    <i class="fa-solid fa-right-from-bracket w-4 text-center"></i><span>Sign out</span>
+                </button>
+            </form>
         </div>
     </aside>
 
-    <!-- Main Content -->
-    <main class="flex-1 px-8 py-7 max-w-[1380px] mx-auto bg-[#090d16]">
-        <!-- Header Row -->
+    <main class="flex-1 px-8 py-7 max-w-[1380px] mx-auto bg-[#090d16] min-w-0">
         <header class="flex flex-wrap items-start justify-between gap-4 mb-5">
             <div>
                 <h1 class="text-2xl font-bold text-white tracking-tight">@yield('page_title')</h1>
                 <p class="text-xs text-slate-400 mt-1">
-                    <span class="text-emerald-400 font-semibold">Administrator</span> &middot; Pay period: Nov 1 – Nov 15, 2026 &middot; Sample data
+                    <span class="text-emerald-400 font-semibold">{{ $me->role }}</span> &middot; Current pay period: {{ \App\Models\PayrollPeriod::currentLabel() }}
                 </p>
             </div>
-
-            <div class="flex items-center gap-2.5">
-                @yield('header_actions')
-            </div>
+            <div class="flex items-center gap-2.5">@yield('header_actions')</div>
         </header>
 
-        <!-- Tip Banner -->
-        <div
-            onclick="openInfoModal('Interactive Tip', 'Click any card, button, alert or menu item to see what is inside and what it does.')"
-            role="button"
-            tabindex="0"
-            class="mb-5 px-4 py-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-emerald-300 text-xs font-medium cursor-pointer hover:bg-emerald-950/50 hover:border-emerald-400/50 transition-all flex items-center gap-2.5"
-        >
-            <i class="fa-solid fa-circle-info text-emerald-400 text-sm shrink-0"></i>
-            <span>Tip: click any card, button, alert or menu item to see what's inside and what it does.</span>
-        </div>
+        @include('partials.flash')
 
         @yield('content')
     </main>
 
-    <!-- Interactive Details Modal -->
-    <div id="info-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 rounded-2xl border border-slate-700 max-w-md w-full p-6 shadow-2xl glow-emerald space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
-                <h3 id="info-modal-title" class="text-sm font-bold text-white">Details</h3>
-                <button type="button" onclick="closeInfoModal()" class="text-slate-400 hover:text-emerald-400 text-sm transition-colors">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <p id="info-modal-body" class="text-xs text-slate-300 leading-relaxed"></p>
-            <div class="flex justify-end pt-3 border-t border-slate-800/80">
-                <button
-                    type="button"
-                    onclick="closeInfoModal()"
-                    class="px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold cursor-pointer transition-colors"
-                >
-                    Done
-                </button>
-            </div>
-        </div>
-    </div>
-
     <script>
-        function openInfoModal(title, message) {
-            document.getElementById('info-modal-title').innerText = title;
-            document.getElementById('info-modal-body').innerText = message;
-            const modal = document.getElementById('info-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeInfoModal() {
-            const modal = document.getElementById('info-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
+        function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+        function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.querySelectorAll('[data-modal]').forEach(m => closeModal(m.id));
+        });
     </script>
 
     @stack('scripts')

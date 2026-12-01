@@ -12,87 +12,54 @@
     <script>
         tailwind.config = {
             darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#064e3b',
-                            100: '#065f46',
-                            600: '#10B981',
-                            700: '#059669',
-                            800: '#047857',
-                        },
-                        sidebar: {
-                            bg: '#030712',
-                            active: '#0e3b3a',
-                            accent: '#2dd4bf',
-                        }
-                    }
+            theme: { extend: {
+                fontFamily: { sans: ['Inter', 'sans-serif'] },
+                colors: {
+                    brand: { 50: '#064e3b', 100: '#065f46', 600: '#10B981', 700: '#059669', 800: '#047857' },
+                    sidebar: { bg: '#030712', active: '#0e3b3a', accent: '#2dd4bf' }
                 }
-            }
+            } }
         }
     </script>
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #020617;
-        }
-        .glow-emerald {
-            box-shadow: 0 0 25px rgba(16, 185, 129, 0.12);
-        }
+        body { font-family: 'Inter', sans-serif; background-color: #020617; }
+        .glow-emerald { box-shadow: 0 0 25px rgba(16, 185, 129, 0.12); }
     </style>
 </head>
 <body class="bg-[#020617] text-slate-100 antialiased min-h-screen flex selection:bg-emerald-500 selection:text-slate-950">
 
-    <!-- Left Sidebar Partial -->
     @include('employee.partials.sidebar')
 
-    <!-- Main Content Area -->
-    <main class="flex-1 px-8 py-7 max-w-6xl bg-[#090d16]">
-        <!-- Page Header -->
+    <main class="flex-1 px-8 py-7 max-w-6xl bg-[#090d16] min-w-0">
         <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-bold text-white tracking-tight">@yield('page_title')</h1>
                 <p class="text-xs text-slate-400 mt-1">
-                    <span class="text-emerald-400 font-semibold">Employee</span> &middot; Pay period: Nov 1 – Nov 15, 2026 &middot; Sample data
+                    <span class="text-emerald-400 font-semibold">Employee</span> &middot; Current pay period: {{ \App\Models\PayrollPeriod::currentLabel() }}
                 </p>
             </div>
-            <a
-                href="{{ route('employee.profile') }}"
-                class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 rounded-lg text-xs text-slate-300 hover:text-emerald-400 font-medium transition-colors flex items-center gap-2"
-            >
+            <a href="{{ route('employee.profile') }}"
+               class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 rounded-lg text-xs text-slate-300 hover:text-emerald-400 font-medium transition-colors flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>ID: EMP-8492</span>
+                <span>ID: {{ auth()->user()->employee?->employee_code ?? '—' }}</span>
             </a>
         </header>
 
-        @if (session('status'))
-            <div class="mb-5 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center gap-2.5">
-                <i class="fa-solid fa-circle-check text-emerald-400 text-sm shrink-0"></i>
-                <span>{{ session('status') }}</span>
-            </div>
-        @endif
+        @include('partials.flash')
 
-        <!-- Tip Banner -->
-        <div class="mb-5 px-4 py-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center gap-2.5">
-            <i class="fa-solid fa-circle-info text-emerald-400 text-sm shrink-0"></i>
-            <span>Tip: click any card, button, alert or menu item to see what's inside and what it does.</span>
-        </div>
-
-        <!-- Page-Specific Content -->
         @yield('content')
     </main>
 
     <script>
         function toggleProfileMenu() {
-            const popover = document.getElementById('profile-menu-popover');
-            const chevron = document.getElementById('profile-chevron');
-            popover.classList.toggle('hidden');
-            chevron.classList.toggle('rotate-180');
+            document.getElementById('profile-menu-popover').classList.toggle('hidden');
+            document.getElementById('profile-chevron').classList.toggle('rotate-180');
         }
+        function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+        function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.querySelectorAll('[data-modal]').forEach(m => closeModal(m.id));
+        });
     </script>
 
     @stack('scripts')

@@ -2,18 +2,47 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Employee;
+use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     *
-     * @return void
-     */
-    public function run()
+    public function run(): void
     {
-        // \App\Models\User::factory(10)->create();
+        foreach (Setting::defaults() as $key => $value) {
+            Setting::firstOrCreate(['key' => $key], ['value' => $value]);
+        }
+
+        // First admin. CHANGE THIS PASSWORD after your first login.
+        User::updateOrCreate(['work_email' => 'admin@company.com'], [
+            'first_name' => 'System',
+            'last_name'  => 'Administrator',
+            'role'       => 'Administrator',
+            'password'   => Hash::make('ChangeMe123!'),
+        ]);
+
+        // Demo employees (delete for production)
+        $demo = [
+            ['Maria', 'Santos', 'maria.santos@company.com', 'Teacher', 'Academics', 32000],
+            ['Juan', 'Dela Cruz', 'juan.delacruz@company.com', 'Registrar', 'Administration', 28000],
+        ];
+        foreach ($demo as [$first, $last, $email, $position, $dept, $salary]) {
+            $user = User::firstOrCreate(['work_email' => $email], [
+                'first_name' => $first, 'last_name' => $last, 'role' => 'Employee',
+                'password'   => Hash::make('password123'),
+            ]);
+            if (! $user->employee) {
+                $user->employee()->create([
+                    'employee_code'  => Employee::nextCode(),
+                    'position'       => $position,
+                    'department'     => $dept,
+                    'monthly_salary' => $salary,
+                    'date_hired'     => '2025-06-01',
+                ]);
+            }
+        }
     }
 }
