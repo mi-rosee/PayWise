@@ -16,24 +16,36 @@ class DatabaseSeeder extends Seeder
             Setting::firstOrCreate(['key' => $key], ['value' => $value]);
         }
 
-        // First admin. CHANGE THIS PASSWORD after your first login.
-        User::updateOrCreate(['work_email' => 'admin@company.com'], [
-            'first_name' => 'System',
-            'last_name'  => 'Administrator',
-            'role'       => 'Administrator',
-            'password'   => Hash::make('ChangeMe123!'),
-        ]);
+        // Fixed Payroll Admin account
+        User::firstOrCreate(
+            ['work_email' => 'admin@paywise.local'],
+            [
+                'first_name'   => 'System',
+                'last_name'    => 'Admin',
+                'company_code' => 'ADMIN-001',
+                'role'         => 'Payroll Admin',
+                'password'     => Hash::make('Admin@12345'),
+            ]
+        );
 
         // Demo employees (delete for production)
         $demo = [
             ['Maria', 'Santos', 'maria.santos@company.com', 'Teacher', 'Academics', 32000],
             ['Juan', 'Dela Cruz', 'juan.delacruz@company.com', 'Registrar', 'Administration', 28000],
         ];
+
         foreach ($demo as [$first, $last, $email, $position, $dept, $salary]) {
-            $user = User::firstOrCreate(['work_email' => $email], [
-                'first_name' => $first, 'last_name' => $last, 'role' => 'Employee',
-                'password'   => Hash::make('password123'),
-            ]);
+            $user = User::firstOrCreate(
+                ['work_email' => $email],
+                [
+                    'first_name'   => $first,
+                    'last_name'    => $last,
+                    'company_code' => 'EMP-DEMO',
+                    'role'         => 'Employee',
+                    'password'     => Hash::make('password123'),
+                ]
+            );
+
             if (! $user->employee) {
                 $user->employee()->create([
                     'employee_code'  => Employee::nextCode(),
