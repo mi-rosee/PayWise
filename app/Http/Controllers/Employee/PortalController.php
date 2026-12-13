@@ -7,6 +7,7 @@ use App\Models\AttendanceLog;
 use App\Models\LeaveRequest;
 use App\Models\PayrollPeriod;
 use App\Models\Payslip;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -45,15 +46,87 @@ class PortalController extends Controller
     {
         $employee = $this->me($request);
         $period = PayrollPeriod::forDate(now());
+        $todayLog = AttendanceLog::where('employee_id', $employee->id)
+            ->where('work_date', now()->toDateString())
+            ->first();
 
         return view('employee.attendance', [
             'vacationBalance' => (float) $employee->vacation_balance,
             'sickBalance'     => (float) $employee->sick_balance,
+            'todayLog'        => $todayLog,
             'leaves'          => LeaveRequest::where('employee_id', $employee->id)->latest()->limit(20)->get(),
             'pendingLeaves'   => LeaveRequest::where('employee_id', $employee->id)->where('status', 'Pending')->count(),
             'logs'            => AttendanceLog::where('employee_id', $employee->id)
                 ->whereBetween('work_date', [$period->start_date, $period->end_date])->orderByDesc('work_date')->get(),
         ]);
+    }
+
+    public function clockIn(Request $request)
+    {
+        $employee = $this->me($request);
+        $today = now()->toDateString();
+
+        $existing = AttendanceLog::where('employee_id', $employee->id)
+            ->where('work_date', $today)
+            ->first();
+
+        if ($existing) {
+            return back()->with('error', 'You already have an attendance record for today.');
+        }
+
+        $now = now();
+        $timeIn = $now->format('H:i');
+        $shiftStart = (string) Setting::get('shift_start', '08:00');
+
+        $toMin = fn (string $t) => ((int) substr($t, 0, 2)) * 60 + (int) substr($t, 3, 2);
+        $over = $toMin($timeIn) - $toMin($shiftStart);
+
+        $late = $over > 0 ? $over : 0;
+        $status = $over > 0 ? 'Late' : 'Present';
+
+        AttendanceLog::create([
+            'employee_id'  => $employee->id,
+            'work_date'    => $today,
+            'time_in'      => $timeIn,
+            'time_out'     => null,
+            'hours_worked' => 0,
+            'late_minutes' => $late,
+            'status'       => $status,
+        ]);
+
+        return back()->with('status', "Clocked in at {$now->format('h:i A')} ({$status}).");
+    }
+
+    public function clockOut(Request $request)
+    {
+        $employee = $this->me($request);
+        $today = now()->toDateString();
+
+        $log = AttendanceLog::where('employee_id', $employee->id)
+            ->where('work_date', $today)
+            ->first();
+
+        if (! $log || ! $log->time_in) {
+            return back()->with('error', 'You need to clock in first before clocking out.');
+        }
+
+        if ($log->time_out) {
+            return back()->with('error', 'You have already clocked out for today.');
+        }
+
+        $now = now();
+        $timeOut = $now->format('H:i');
+        $toMin = fn (string $t) => ((int) substr($t, 0, 2)) * 60 + (int) substr($t, 3, 2);
+
+        $mins = $toMin($timeOut) - $toMin(substr((string) $log->time_in, 0, 5));
+        $hours = $mins > 0 ? round($mins / 60, 2) : 0;
+
+        $log->update([
+            'time_out'     => $timeOut,
+            'hours_worked' => $hours,
+        ]);
+
+        return back()->with('status', "Clocked out at {$now->format('h:i A')}. Total logged: {$hours} hr(s).");
     }
 
     public function storeLeave(Request $request)

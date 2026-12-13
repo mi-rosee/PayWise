@@ -28,6 +28,8 @@ Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee
     Route::get('/dashboard', [PortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/payslips', [PortalController::class, 'payslips'])->name('payslips');
     Route::get('/attendance', [PortalController::class, 'attendance'])->name('attendance');
+    Route::post('/attendance/clock-in', [PortalController::class, 'clockIn'])->name('attendance.clock-in');
+    Route::post('/attendance/clock-out', [PortalController::class, 'clockOut'])->name('attendance.clock-out');
     Route::get('/leave', [PortalController::class, 'attendance'])->name('leave');
     Route::post('/leave', [PortalController::class, 'storeLeave'])->name('leave.store');
     Route::get('/profile', [PortalController::class, 'profile'])->name('profile');

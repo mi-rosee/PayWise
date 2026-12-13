@@ -12,6 +12,7 @@
         'Rejected', 'Absent' => 'bg-rose-500/10 text-rose-400 border-rose-500/30',
         default => 'bg-sky-500/10 text-sky-400 border-sky-500/30',
     };
+    $fmtTime = fn ($t) => $t ? \Carbon\Carbon::createFromFormat(strlen($t) === 8 ? 'H:i:s' : 'H:i', $t)->format('h:i A') : '—';
 @endphp
     <div class="space-y-6">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -29,6 +30,55 @@
             </div>
         </div>
 
+        <!-- Clock In / Clock Out Card -->
+        <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-white">Today's Shift ({{ now()->format('M j, Y') }})</h2>
+                    @if (! $todayLog)
+                        <p class="text-xs text-slate-400 mt-0.5">You haven't clocked in yet today. Clock in to record your attendance.</p>
+                    @elseif ($todayLog->time_in && ! $todayLog->time_out)
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Clocked in at <span class="text-emerald-400 font-semibold">{{ $fmtTime($todayLog->time_in) }}</span>. Don't forget to clock out when your shift ends.
+                        </p>
+                    @else
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Time In: <span class="text-white font-semibold">{{ $fmtTime($todayLog->time_in) }}</span>
+                            &middot; Time Out: <span class="text-white font-semibold">{{ $fmtTime($todayLog->time_out) }}</span>
+                            &middot; Total: <span class="text-emerald-400 font-semibold">{{ number_format($todayLog->hours_worked, 2) }} hrs</span>
+                        </p>
+                    @endif
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    @if (! $todayLog)
+                        <form method="POST" action="{{ route('employee.attendance.clock-in') }}">
+                            @csrf
+                            <button type="submit"
+                                    class="px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 active:bg-emerald-500 text-slate-950 text-xs font-bold shadow-md shadow-emerald-500/15 flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-right-to-bracket"></i><span>Clock In</span>
+                            </button>
+                        </form>
+                    @elseif ($todayLog->time_in && ! $todayLog->time_out)
+                        <span class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border {{ $badge($todayLog->status) }}">
+                            {{ $todayLog->status }}
+                        </span>
+                        <form method="POST" action="{{ route('employee.attendance.clock-out') }}">
+                            @csrf
+                            <button type="submit"
+                                    class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 active:bg-amber-500 text-slate-950 text-xs font-bold shadow-md shadow-amber-500/15 flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-right-from-bracket"></i><span>Clock Out</span>
+                            </button>
+                        </form>
+                    @else
+                        <span class="inline-flex px-3 py-1.5 rounded-full text-[11px] font-semibold border {{ $badge($todayLog->status) }}">
+                            Shift Completed &middot; {{ $todayLog->status }}
+                        </span>
+                    @endif
+                </div>
+            </div>
+        </section>
+
         <section class="bg-slate-900/90 rounded-2xl border border-slate-800 glow-emerald p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
                 <div>
@@ -36,7 +86,7 @@
                     <p class="text-xs text-slate-400 mt-0.5">Your submitted leave applications and approval status.</p>
                 </div>
                 <button type="button" onclick="openModal('leave-modal')"
-                        class="px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 active:bg-emerald-500 text-slate-950 text-xs font-bold shadow-md shadow-emerald-500/15 flex items-center gap-2">
+                        class="px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 active:bg-emerald-500 text-slate-950 text-xs font-bold shadow-md shadow-emerald-500/15 flex items-center gap-2 cursor-pointer">
                     <i class="fa-solid fa-plus"></i><span>File leave</span>
                 </button>
             </div>
@@ -73,18 +123,24 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                            <th class="py-3 px-4">Date</th><th class="py-3 px-4">Hours Logged</th><th class="py-3 px-4">Status</th>
+                            <th class="py-3 px-4">Date</th>
+                            <th class="py-3 px-4">Time In</th>
+                            <th class="py-3 px-4">Time Out</th>
+                            <th class="py-3 px-4">Hours Logged</th>
+                            <th class="py-3 px-4">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800/70 text-xs text-slate-300">
                         @forelse ($logs as $log)
                             <tr class="hover:bg-slate-900/80 transition-colors">
                                 <td class="py-3.5 px-4 font-medium text-white">{{ \Carbon\Carbon::parse($log->work_date)->format('M j, Y') }}</td>
-                                <td class="py-3.5 px-4 font-mono">{{ number_format($log->hours_worked, 1) }} hrs</td>
+                                <td class="py-3.5 px-4 font-mono">{{ $fmtTime($log->time_in) }}</td>
+                                <td class="py-3.5 px-4 font-mono">{{ $fmtTime($log->time_out) }}</td>
+                                <td class="py-3.5 px-4 font-mono">{{ number_format($log->hours_worked, 2) }} hrs</td>
                                 <td class="py-3.5 px-4"><span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $badge($log->status) }}">{{ $log->status }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="3" class="py-6 px-4 text-center text-slate-500">No attendance logged for this period yet.</td></tr>
+                            <tr><td colspan="5" class="py-6 px-4 text-center text-slate-500">No attendance logged for this period yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -132,4 +188,4 @@
             </form>
         </div>
     </div>
-@endsection
+@endsections
