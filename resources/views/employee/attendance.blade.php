@@ -188,4 +188,4 @@
             </form>
         </div>
     </div>
-@endsections
+@endsection
