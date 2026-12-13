@@ -75,6 +75,24 @@ class EmployeeController extends Controller
         return back()->with('status', "{$employee->employee_code} updated.");
     }
 
+    public function approve(Employee $employee)
+    {
+        $employee->update([
+            'employment_status' => 'Active',
+        ]);
+
+        return back()->with('status', "{$employee->employee_code} account approved and activated.");
+    }
+
+    public function deny(Employee $employee)
+    {
+        $employee->update([
+            'employment_status' => 'Denied',
+        ]);
+
+        return back()->with('status', "{$employee->employee_code} account registration denied.");
+    }
+
     public function destroy(Employee $employee)
     {
         if ($employee->payslips()->exists()) {
@@ -98,7 +116,7 @@ class EmployeeController extends Controller
             'work_email'        => ['required', 'email', 'max:255', Rule::unique('users', 'work_email')->ignore($userId)],
             'department'        => ['nullable', 'string', 'max:255'],
             'position'          => ['nullable', 'string', 'max:255'],
-            'employment_status' => ['required', Rule::in(['Active', 'Inactive'])],
+            'employment_status' => ['required', Rule::in(['Pending', 'Active', 'Denied', 'Inactive'])],
             'pay_cycle'         => ['required', Rule::in(['Semi-Monthly', 'Monthly'])],
             'monthly_salary'    => ['required', 'numeric', 'min:0', 'max:99999999'],
             'date_hired'        => ['nullable', 'date'],

@@ -28,9 +28,8 @@ class AuthController extends Controller
     }
 
     /**
-     * Public self-registration ALWAYS creates an Employee account.
-     * (Letting the form choose its own role would let anyone make themselves an admin.)
-     * Admins are created by the seeder or promoted in System Settings > Users & roles.
+     * Public self-registration ALWAYS creates an Employee account in 'Pending' status.
+     * HR or Admin must approve the account before the employee can sign in.
      */
     public function register(Request $request)
     {
@@ -39,7 +38,7 @@ class AuthController extends Controller
             'lastName'    => ['required', 'string', 'max:255'],
             'workEmail'   => ['required', 'email', 'max:255', 'unique:users,work_email'],
             'companyCode' => ['nullable', 'string', 'max:255'],
-            'password'    => ['required', 'string', 'min:8'],
+            'password'    => ['required', 'string', 'min:8', 'regex:/[0-9]/', 'regex:/[^A-Za-z0-9]/'],
         ]);
 
         $requiredCode = (string) Setting::get('company_code', '');
@@ -56,23 +55,25 @@ class AuthController extends Controller
                 'role'         => 'Employee',
                 'password'     => Hash::make($validated['password']),
             ]);
-            $user->employee()->create(['employee_code' => Employee::nextCode()]);
+
+            $user->employee()->create([
+                'employee_code'     => Employee::nextCode(),
+                'employment_status' => 'Pending',
+            ]);
 
             return $user;
         });
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
         if ($request->wantsJson()) {
             return response()->json([
-                'message'  => 'Account created successfully.',
+                'message'  => 'Account created. Please wait for HR or Admin approval before signing in.',
                 'user'     => $user,
-                'redirect' => route('employee.dashboard'),
+                'redirect' => route('login'),
             ], 201);
         }
 
-        return redirect()->route('employee.dashboard')->with('status', 'Account created successfully.');
+        return redirect()->route('login')
+            ->with('status', 'Account registered! Please wait for HR or Admin approval before logging in.');
     }
 
     public function login(Request $request)
@@ -104,17 +105,30 @@ class AuthController extends Controller
 
         $user = Auth::user();
 
-        // Deactivated employees cannot sign in
+        // Block employees that are pending approval, denied, or inactive
         if ($user->employee && $user->employee->employment_status !== 'Active') {
+            $status = $user->employee->employment_status;
             Auth::logout();
-            return $this->failLogin($request, 'This account is inactive. Please contact HR.');
+
+            if ($status === 'Pending') {
+                return $this->failLogin($request, 'Your account is pending HR / Admin approval.');
+            } elseif ($status === 'Denied') {
+                return $this->failLogin($request, 'Your account registration was denied. Please contact HR.');
+            } else {
+                return $this->failLogin($request, 'This account is inactive. Please contact HR.');
+            }
         }
 
-        // The "HR / Admin" tab does NOT grant access; it only checks the account really has it.
+        // Prevent role mismatch between the login toggle tab and the account role
         $isStaff = $user->isAdmin() || $user->isManagement();
-        if (($credentials['role_tab'] ?? '') === 'HR / Admin' && ! $isStaff) {
+        $roleTab = $credentials['role_tab'] ?? '';
+
+        if ($roleTab === 'HR / Admin' && ! $isStaff) {
             Auth::logout();
             return $this->failLogin($request, 'This account does not have HR / Admin access.');
+        } elseif ($roleTab === 'Employee' && $isStaff) {
+            Auth::logout();
+            return $this->failLogin($request, 'This is an HR / Admin account. Please switch to the HR / Admin tab to sign in.');
         }
 
         $request->session()->regenerate();

@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin;
-use App\Http\Controllers\Management;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Employee\PortalController;
+use App\Http\Controllers\Management;
 use App\Http\Controllers\PayslipPrintController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,7 +37,6 @@ Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee
 
 /* ---------- Admin area ---------- */
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
-
     Route::middleware('role:admin')->group(function () {
         Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
         Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports');
@@ -47,6 +46,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::post('/employees', [Admin\EmployeeController::class, 'store'])->name('employees.store');
         Route::put('/employees/{employee}', [Admin\EmployeeController::class, 'update'])->name('employees.update');
         Route::delete('/employees/{employee}', [Admin\EmployeeController::class, 'destroy'])->name('employees.destroy');
+        Route::patch('/employees/{employee}/approve', [Admin\EmployeeController::class, 'approve'])->name('employees.approve');
+        Route::patch('/employees/{employee}/deny', [Admin\EmployeeController::class, 'deny'])->name('employees.deny');
 
         Route::get('/attendance', [Admin\AttendanceController::class, 'index'])->name('attendance');
         Route::post('/attendance', [Admin\AttendanceController::class, 'store'])->name('attendance.store');

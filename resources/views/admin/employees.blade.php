@@ -17,7 +17,7 @@
     ];
 @endphp
     <section class="bg-slate-900/90 rounded-2xl border border-slate-800 glow-emerald p-6">
-        <p class="text-xs text-slate-400 mb-4">Manage all employee records: profiles, positions, salary and government IDs.</p>
+        <p class="text-xs text-slate-400 mb-4">Manage all employee records: profiles, positions, salary, account approvals, and government IDs.</p>
 
         <div class="flex flex-wrap items-center justify-between gap-2.5 mb-5">
             <form method="GET" class="flex gap-2">
@@ -58,17 +58,41 @@
                             <td class="py-3.5 px-4">
                                 @if ($e->employment_status === 'Active')
                                     <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Active</span>
+                                @elseif ($e->employment_status === 'Pending')
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30">Pending</span>
+                                @elseif ($e->employment_status === 'Denied')
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30">Denied</span>
                                 @else
                                     <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/10 text-slate-400 border border-slate-500/30">Inactive</span>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4">
-                                <div class="flex justify-end gap-2">
+                                <div class="flex justify-end flex-wrap gap-2">
+                                    @if ($e->employment_status !== 'Active')
+                                        <form method="POST" action="{{ route('admin.employees.approve', $e) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 cursor-pointer">
+                                                Approve
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    @if ($e->employment_status === 'Pending')
+                                        <form method="POST" action="{{ route('admin.employees.deny', $e) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 cursor-pointer">
+                                                Deny
+                                            </button>
+                                        </form>
+                                    @endif
+
                                     <button type="button" onclick="openEmployeeModal({{ \Illuminate\Support\Js::from($payload) }})"
-                                            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200">Edit</button>
+                                            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer">Edit</button>
                                     <form method="POST" action="{{ route('admin.employees.destroy', $e) }}" onsubmit="return confirm('Delete {{ $e->employee_code }}? This cannot be undone.')">
                                         @csrf @method('DELETE')
-                                        <button class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-rose-400 hover:bg-rose-500/10 border border-rose-500/30">Delete</button>
+                                        <button class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-rose-400 hover:bg-rose-500/10 border border-rose-500/30 cursor-pointer">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -107,7 +131,12 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-300 mb-1.5">Status</label>
-                        <select name="employment_status" class="{{ $inputCls }}"><option>Active</option><option>Inactive</option></select>
+                        <select name="employment_status" class="{{ $inputCls }}">
+                            <option>Pending</option>
+                            <option>Active</option>
+                            <option>Denied</option>
+                            <option>Inactive</option>
+                        </select>
                     </div>
                 </div>
                 <p id="emp-note" class="text-[11px] text-slate-500">A sign-in account is created automatically; a temporary password is shown once after saving.</p>
