@@ -35,11 +35,12 @@
         }
     </script>
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #020617;
-            color: #f8fafc;
-        }
+       body {
+    font-family: 'Inter', sans-serif;
+    background:
+        linear-gradient(rgba(2, 6, 23, 0.7), rgba(2, 6, 23, 0.7)),
+        url("{{ asset('images/auth-background.jpg') }}") center / cover no-repeat fixed;
+}
         /* Custom high-contrast dark form inputs with glowing focus states */
         .form-input-dark {
             transition: all 0.2s ease-in-out;

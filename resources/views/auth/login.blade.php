@@ -34,9 +34,11 @@
     </script>
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #020617;
-        }
+    font-family: 'Inter', sans-serif;
+    background:
+        linear-gradient(rgba(2, 6, 23, 0.7), rgba(2, 6, 23, 0.7)),
+        url("{{ asset('images/auth-background.jpg') }}") center / cover no-repeat fixed;
+}
         .tab-btn {
             transition: all 0.2s ease-in-out;
         }
