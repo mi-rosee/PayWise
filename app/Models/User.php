@@ -10,9 +10,9 @@ class User extends Authenticatable
 {
     use Notifiable;
 
-    public const ADMIN_ROLES = ['Administrator', 'HR / Admin', 'Payroll Admin', 'HR'];
-    public const MANAGEMENT_ROLES = ['Management'];
-    public const ASSIGNABLE_ROLES = ['Administrator', 'HR / Admin', 'Payroll Admin', 'Management', 'Employee'];
+    public const ADMIN_ROLES = ['Administrator', 'HR / Admin', 'Payroll Admin'];
+    public const MANAGEMENT_ROLES = ['Management', 'HR'];
+    public const ASSIGNABLE_ROLES = ['Administrator', 'HR / Admin', 'Payroll Admin', 'Management', 'HR', 'Employee'];
 
     protected $fillable = ['first_name', 'last_name', 'work_email', 'company_code', 'role', 'password'];
     protected $hidden = ['password', 'remember_token'];
@@ -22,7 +22,7 @@ class User extends Authenticatable
         return $this->hasOne(Employee::class);
     }
 
-    // Lets existing views keep using auth()->user()->name / ->email
+   
     public function getNameAttribute(): string
     {
         return trim($this->first_name . ' ' . $this->last_name);
@@ -36,6 +36,11 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return in_array($this->role, self::ADMIN_ROLES, true);
+    }
+
+    public function isHr(): bool
+    {
+        return $this->role === 'HR';
     }
 
     public function isManagement(): bool

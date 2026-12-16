@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
         }
 
         // Fixed Payroll Admin account
-        User::firstOrCreate(
+        User::updateOrCreate(
             ['work_email' => 'admin@paywise.local'],
             [
                 'first_name'   => 'System',
@@ -25,6 +25,18 @@ class DatabaseSeeder extends Seeder
                 'company_code' => 'ADMIN-001',
                 'role'         => 'Payroll Admin',
                 'password'     => Hash::make('Admin@12345'),
+            ]
+        );
+
+        // Fixed HR account
+        User::updateOrCreate(
+            ['work_email' => 'hr@paywise.local'],
+            [
+                'first_name'   => 'HR',
+                'last_name'    => 'Manager',
+                'company_code' => 'HR-001',
+                'role'         => 'HR',
+                'password'     => Hash::make('Hr@12345'),
             ]
         );
 
