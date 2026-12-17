@@ -93,4 +93,7 @@ Route::middleware(['auth', 'role:management,admin'])->prefix('management')->name
 
     Route::get('/reports', [Management\ReportController::class, 'index'])->name('reports');
     Route::get('/reports/export/{type}', [Management\ReportController::class, 'export'])->name('reports.export');
+
+    Route::get('/register/code-status', [AuthController::class, 'checkCodeStatus'])
+    ->name('register.code-status');
 });

@@ -166,18 +166,14 @@
             </div>
             <div>
                 <label for="role" class="block text-xs font-extrabold text-slate-300 uppercase tracking-wider mb-1.5">Role</label>
-                <div class="relative">
-                    <select
-                        id="role"
-                        name="role"
-                        class="form-input-dark w-full px-3.5 py-2.5 rounded-lg text-sm appearance-none font-normal cursor-pointer pr-10 border"
-                    >
-                        <option value="Employee" class="bg-slate-900 text-slate-100" selected>Employee</option>
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
-                        <i class="fa-solid fa-chevron-down text-xs"></i>
-                    </div>
-                </div>
+                <input
+                    type="text"
+                    id="role"
+                    name="role"
+                    value="Employee"
+                    readonly
+                    class="form-input-dark w-full px-3.5 py-2.5 rounded-lg text-sm font-normal border text-slate-300 cursor-default select-none"
+                >
             </div>
         </div>
 
