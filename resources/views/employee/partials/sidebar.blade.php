@@ -32,10 +32,7 @@
         <div id="profile-menu-popover" class="hidden mb-2 rounded-xl bg-slate-900 border border-slate-700/90 shadow-2xl p-1.5 text-xs space-y-1">
             <a href="{{ route('employee.profile') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors font-medium">
                 <i class="fa-regular fa-user text-slate-400 w-4 text-center"></i><span>My Profile</span>
-            </a>
-            <a href="{{ route('employee.profile') }}#security" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors font-medium">
-                <i class="fa-solid fa-key text-slate-400 w-4 text-center"></i><span>Change Password</span>
-            </a>
+            </a>  
             <div class="border-t border-slate-800 my-1"></div>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
