@@ -14,7 +14,7 @@ class User extends Authenticatable
     public const MANAGEMENT_ROLES = ['Management', 'HR'];
     public const ASSIGNABLE_ROLES = ['Administrator', 'HR / Admin', 'Payroll Admin', 'Management', 'HR', 'Employee'];
 
-    protected $fillable = ['first_name', 'last_name', 'work_email', 'company_code', 'role', 'password'];
+    protected $fillable = ['first_name', 'last_name', 'work_email', 'company_code', 'role', 'password', 'profile_photo_path'];
     protected $hidden = ['password', 'remember_token'];
 
     public function employee(): HasOne

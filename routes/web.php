@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Employee\PortalController;
 use App\Http\Controllers\Management;
+use App\Http\Controllers\Management\RegistrationCodeRequestController;
 use App\Http\Controllers\PayslipPrintController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,9 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10
 
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/registration-code-requests', [RegistrationCodeRequestController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('registration-code-requests.store');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -34,6 +38,7 @@ Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee
     Route::post('/leave', [PortalController::class, 'storeLeave'])->name('leave.store');
     Route::get('/profile', [PortalController::class, 'profile'])->name('profile');
     Route::put('/profile', [PortalController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profile/photo', [PortalController::class, 'updateProfilePhoto'])->name('profile.photo');
     Route::put('/profile/password', [PortalController::class, 'updatePassword'])->name('profile.password');
 });
 
@@ -74,6 +79,12 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 /* ---------- Management area (Management role; admins may also open it) ---------- */
 Route::middleware(['auth', 'role:management,admin'])->prefix('management')->name('management.')->group(function () {
     Route::get('/dashboard', [Management\DashboardController::class, 'index'])->name('dashboard');
+
+    Route::middleware('role:hr,admin')->group(function () {
+        Route::get('/registration-code-requests', [RegistrationCodeRequestController::class, 'index'])->name('registration-code-requests');
+        Route::post('/registration-code-requests/{registrationCodeRequest}/issue', [RegistrationCodeRequestController::class, 'issue'])
+            ->name('registration-code-requests.issue');
+    });
 
     Route::get('/payroll-processing', [Management\PayrollController::class, 'index'])->name('payroll.processing');
     Route::post('/payroll-processing/run', [Management\PayrollController::class, 'run'])->name('payroll.run');

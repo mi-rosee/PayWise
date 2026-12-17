@@ -16,6 +16,7 @@ class EnsureRole
         foreach ($groups as $group) {
             $allowed = match ($group) {
                 'admin'      => $user->isAdmin(),
+                'hr'         => $user->isHr(),
                 'management' => $user->isManagement(),
                 'employee'   => $user->ensureEmployeeProfile() !== null,
                 default      => false,

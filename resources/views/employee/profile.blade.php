@@ -12,14 +12,38 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-6 shadow-lg space-y-4 h-fit">
             <div class="flex items-center gap-3.5 pb-4 border-b border-slate-800">
-                <div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold text-base flex items-center justify-center shrink-0">
-                    {{ strtoupper(substr($user->name, 0, 2)) }}
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold text-base flex items-center justify-center shrink-0 overflow-hidden">
+                    <img
+                        id="profile-photo-preview"
+                        src="{{ $user->profile_photo_path ? asset('storage/' . $user->profile_photo_path) : '' }}"
+                        alt="Profile picture preview"
+                        class="w-full h-full object-cover {{ $user->profile_photo_path ? '' : 'hidden' }}"
+                    >
+                    <span id="profile-photo-initials" class="{{ $user->profile_photo_path ? 'hidden' : '' }}">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
                 </div>
                 <div>
                     <h2 class="text-sm font-bold text-white">{{ $user->name }}</h2>
                     <p class="text-xs text-slate-400">{{ $employee->employee_code }} &middot; {{ $employee->employment_status }}</p>
                 </div>
             </div>
+            <form method="POST" action="{{ route('employee.profile.photo') }}" enctype="multipart/form-data" class="space-y-3">
+                @csrf
+                <div>
+                    <label for="profile_photo" class="block text-xs font-semibold text-slate-300 mb-1.5">Profile picture</label>
+                    <input
+                        id="profile_photo"
+                        name="profile_photo"
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                        required
+                        class="block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-700"
+                    >
+                    <p class="mt-1.5 text-[11px] text-slate-500">JPG, PNG, or WebP; maximum 5 MB.</p>
+                </div>
+                <button type="submit" class="px-3.5 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold">
+                    Upload picture
+                </button>
+            </form>
             <dl class="space-y-3 text-xs">
                 <div class="flex justify-between"><dt class="text-slate-400">Department</dt><dd class="font-medium text-slate-200">{{ $employee->department ?? '—' }}</dd></div>
                 <div class="flex justify-between"><dt class="text-slate-400">Position</dt><dd class="font-medium text-slate-200">{{ $employee->position ?? '—' }}</dd></div>
@@ -77,4 +101,15 @@
             </section>
         </div>
     </div>
+    <script>
+        document.getElementById('profile_photo').addEventListener('change', event => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const preview = document.getElementById('profile-photo-preview');
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove('hidden');
+            document.getElementById('profile-photo-initials').classList.add('hidden');
+        });
+    </script>
 @endsection

@@ -238,7 +238,7 @@
     <!-- Footer Helper Note -->
     <div class="mt-6 pt-4 border-t border-slate-800 text-center">
         <p class="text-xs text-slate-400 font-medium">
-            Don’t have a company code? <a href="#" onclick="showToast('Contacting payroll administrator...', 'info'); return false;" class="text-emerald-400 font-bold hover:underline">Ask your payroll administrator.</a>
+            Don’t have a company code? <button type="button" onclick="requestCompanyCode()" class="text-emerald-400 font-bold hover:underline">Ask your HR Representative.</button>
         </p>
     </div>
 </div>
@@ -292,6 +292,48 @@
             setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 3000);
+        }
+    }
+
+    async function requestCompanyCode() {
+        const firstName = document.getElementById('firstName');
+        const lastName = document.getElementById('lastName');
+        const workEmail = document.getElementById('workEmail');
+
+        for (const field of [firstName, lastName, workEmail]) {
+            if (!field.reportValidity()) {
+                return;
+            }
+        }
+
+        try {
+            const response = await fetch("{{ route('registration-code-requests.store') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    firstName: firstName.value,
+                    lastName: lastName.value,
+                    workEmail: workEmail.value
+                })
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                const message = data.errors
+                    ? Object.values(data.errors).flat()[0]
+                    : (data.message || 'Could not send your request.');
+                showToast(message, 'error');
+                return;
+            }
+
+            showToast(data.message, 'success');
+        } catch (error) {
+            console.error('Registration code request failed:', error);
+            showToast('Could not contact HR. Please try again.', 'error');
         }
     }
 

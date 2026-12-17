@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\RegistrationCodeRequest;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -42,16 +43,29 @@ class AuthController extends Controller
         ]);
 
         $requiredCode = (string) Setting::get('company_code', '');
-        if ($requiredCode !== '' && ! hash_equals($requiredCode, (string) ($validated['companyCode'] ?? ''))) {
-            return $this->failRegister($request, 'Invalid company code.');
-        }
+        $providedCode = trim((string) ($validated['companyCode'] ?? ''));
+        $user = DB::transaction(function () use ($validated, $requiredCode, $providedCode) {
+            $knownCodeRequest = $providedCode === ''
+                ? null
+                : RegistrationCodeRequest::where('company_code', $providedCode)
+                    ->lockForUpdate()
+                    ->first();
+            $codeRequest = $knownCodeRequest
+                && $knownCodeRequest->status === 'Issued'
+                && strcasecmp($knownCodeRequest->work_email, $validated['workEmail']) === 0
+                    ? $knownCodeRequest
+                    : null;
 
-        $user = DB::transaction(function () use ($validated) {
+            if (($knownCodeRequest && ! $codeRequest)
+                || ($requiredCode !== '' && ! hash_equals($requiredCode, $providedCode) && ! $codeRequest)) {
+                return null;
+            }
+
             $user = User::create([
                 'first_name'   => $validated['firstName'],
                 'last_name'    => $validated['lastName'],
                 'work_email'   => $validated['workEmail'],
-                'company_code' => $validated['companyCode'] ?? null,
+                'company_code' => $providedCode ?: null,
                 'role'         => 'Employee',
                 'password'     => Hash::make($validated['password']),
             ]);
@@ -61,8 +75,19 @@ class AuthController extends Controller
                 'employment_status' => 'Pending',
             ]);
 
+            if ($codeRequest) {
+                $codeRequest->update([
+                    'status'        => 'Registered',
+                    'registered_at' => now(),
+                ]);
+            }
+
             return $user;
         });
+
+        if (! $user) {
+            return $this->failRegister($request, 'Invalid company code.');
+        }
 
         if ($request->wantsJson()) {
             return response()->json([

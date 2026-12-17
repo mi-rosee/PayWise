@@ -29,3 +29,8 @@ Set DB_* in `.env` (MySQL/SQLite/Postgres all work), make sure `SESSION_DRIVER=d
 php artisan migrate:fresh --seed
 ```
 Seeded admin: `admin@company.com` / `ChangeMe123!` (change it). Two demo employees use `password123`.
+
+## Registration company codes
+Prospective employees can request a company code from the registration page after entering their name and work email. HR can review requests at **Management → Company Code Requests**, generate a code, and share it with the requester. Generated codes are tied to the requesting email and can be used once. Apply the new migration to existing installations with `php artisan migrate`.
+
+Employee profile pictures are stored on Laravel's public disk. Run `php artisan storage:link` once so uploaded pictures can be displayed.

@@ -5,6 +5,9 @@
         ['management.payroll.processing', 'management.payroll.*', 'Payroll Processing'],
         ['management.reports',            'management.reports*',  'Reports'],
     ];
+    if ($me->isHr() || $me->isAdmin()) {
+        $links[] = ['management.registration-code-requests', 'management.registration-code-requests*', 'Company Code Requests'];
+    }
 @endphp
 <aside class="w-64 shrink-0 bg-sidebar-bg border-r border-slate-800/80 text-slate-300 flex flex-col justify-between min-h-screen select-none">
     <div>
@@ -33,7 +36,7 @@
         <div>
             <p class="text-xs font-semibold text-white truncate">{{ $me->name }}</p>
             <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>Management Mode
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>{{ $me->isHr() ? 'HR Mode' : 'Management Mode' }}
             </span>
         </div>
         <form method="POST" action="{{ route('logout') }}">

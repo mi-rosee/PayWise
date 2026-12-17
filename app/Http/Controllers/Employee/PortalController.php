@@ -10,6 +10,7 @@ use App\Models\Payslip;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
@@ -181,6 +182,29 @@ class PortalController extends Controller
         $this->me($request)->update(['bank_name' => $d['bank_name'] ?? null, 'bank_account' => $d['bank_account'] ?? null]);
 
         return back()->with('status', 'Profile details updated.');
+    }
+
+    public function updateProfilePhoto(Request $request)
+    {
+        $request->validate([
+            'profile_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $user = $request->user();
+        $path = $request->file('profile_photo')->store('profile-photos', 'public');
+
+        if (! $path) {
+            return back()->with('error', 'Unable to save your profile picture. Please try again.');
+        }
+
+        $previousPath = $user->profile_photo_path;
+        $user->update(['profile_photo_path' => $path]);
+
+        if ($previousPath && $previousPath !== $path && ! Storage::disk('public')->delete($previousPath)) {
+            report(new \RuntimeException('Unable to remove the employee’s previous profile picture.'));
+        }
+
+        return back()->with('status', 'Profile picture updated.');
     }
 
     public function updatePassword(Request $request)
