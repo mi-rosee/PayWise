@@ -35,12 +35,12 @@
         }
     </script>
     <style>
-       body {
-    font-family: 'Inter', sans-serif;
-    background:
-        linear-gradient(rgba(2, 6, 23, 0.7), rgba(2, 6, 23, 0.7)),
-        url("{{ asset('images/auth-background.jpg') }}") center / cover no-repeat fixed;
-}
+        body {
+            font-family: 'Inter', sans-serif;
+            background:
+                linear-gradient(rgba(2, 6, 23, 0.7), rgba(2, 6, 23, 0.7)),
+                url("{{ asset('images/auth-background.jpg') }}") center / cover no-repeat fixed;
+        }
         /* Custom high-contrast dark form inputs with glowing focus states */
         .form-input-dark {
             transition: all 0.2s ease-in-out;
@@ -59,6 +59,33 @@
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 sm:p-6 md:p-8 selection:bg-emerald-500 selection:text-slate-950">
+
+<!-- Top-Right Issued Company Code Notification -->
+<div id="code-toast"
+     class="fixed top-5 right-5 z-50 max-w-sm w-full bg-slate-900 border border-emerald-500/40 text-white p-4 rounded-xl shadow-2xl transform -translate-y-[180%] transition-transform duration-300 ease-out">
+    <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+            <i class="fa-solid fa-key text-xs"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-white">Company code ready!</p>
+            <p class="text-xs text-slate-300 mt-0.5">
+                HR has generated your code:
+                <span id="code-toast-value" class="font-mono font-bold text-emerald-400"></span>
+            </p>
+            <div class="flex items-center gap-2 mt-3">
+                <button type="button" onclick="applyGeneratedCode()"
+                        class="px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold transition-colors cursor-pointer">
+                    Fill code
+                </button>
+                <button type="button" onclick="hideCodeToast()"
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors cursor-pointer">
+                    Dismiss
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Card Container -->
 <div class="w-full max-w-md bg-slate-900 rounded-2xl shadow-2xl shadow-emerald-950/20 p-8 sm:p-8 border border-slate-800 relative glow-emerald transition-all duration-300 hover:scale-[1.01] hover:border-emerald-300/50 hover:shadow-emerald-600/20">
@@ -135,7 +162,7 @@
                     required
                     class="form-input-dark w-full px-3.5 py-2.5 rounded-lg text-sm placeholder-slate-600 font-normal border"
                 >
-                <span class="text-xs text-rose-400 font-semibold hidden mt-1" id="companyCodeError">Company code is required</span>
+                <span class="text-xs text-rose-400 font-semibold hidden mt-1" id="companyCodeError">Please enter a code. Request a code in HR</span>
             </div>
             <div>
                 <label for="role" class="block text-xs font-extrabold text-slate-300 uppercase tracking-wider mb-1.5">Role</label>
@@ -269,6 +296,12 @@
 </div>
 
 <script>
+    const CODE_NOTIFY_DELAY_MS = 18000; // 18 seconds (15-20s window)
+    let requestedEmails = new Set();
+    let shownCodesForEmail = new Set();
+    let pendingCodeTimers = new Map();
+    let latestIssuedCode = '';
+
     function togglePasswordVisibility(inputId, iconId) {
         const input = document.getElementById(inputId);
         const icon = document.getElementById(iconId);
@@ -294,6 +327,77 @@
             }, 3000);
         }
     }
+
+    function showCodeToast(code) {
+        latestIssuedCode = code;
+        const codeEl = document.getElementById('code-toast-value');
+        const toastEl = document.getElementById('code-toast');
+        if (codeEl) codeEl.textContent = code;
+        if (toastEl) toastEl.style.transform = 'translateY(0)';
+    }
+
+    function hideCodeToast() {
+        const toastEl = document.getElementById('code-toast');
+        if (toastEl) toastEl.style.transform = 'translateY(-180%)';
+    }
+
+    function applyGeneratedCode() {
+        const input = document.getElementById('companyCode');
+        if (input && latestIssuedCode) {
+            input.value = latestIssuedCode;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        hideCodeToast();
+    }
+
+    function scheduleCodeToastAfterDelay(email, code, elapsedSeconds = 0) {
+        const normalizedEmail = email.toLowerCase();
+        const key = `${normalizedEmail}:${code}`;
+        if (shownCodesForEmail.has(key) || pendingCodeTimers.has(key)) {
+            return;
+        }
+
+        const remainingMs = Math.max(0, CODE_NOTIFY_DELAY_MS - (elapsedSeconds * 1000));
+        const timerId = setTimeout(() => {
+            pendingCodeTimers.delete(key);
+            if (shownCodesForEmail.has(key)) return;
+            shownCodesForEmail.add(key);
+            showCodeToast(code);
+        }, remainingMs);
+
+        pendingCodeTimers.set(key, timerId);
+    }
+
+    async function pollIssuedCodeStatus() {
+        const workEmailInput = document.getElementById('workEmail');
+        const email = workEmailInput ? workEmailInput.value.trim().toLowerCase() : '';
+
+        if (!email || !requestedEmails.has(email)) {
+            return;
+        }
+
+        try {
+            const url = `/register/code-status?email=${encodeURIComponent(email)}`;
+            const response = await fetch(url, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+            if (data && data.status === 'Issued' && data.company_code) {
+                const elapsedSeconds = Number(data.seconds_since_issued ?? 0);
+                scheduleCodeToastAfterDelay(email, data.company_code, elapsedSeconds);
+            }
+        } catch (error) {
+            // Keep polling quietly until code is generated
+        }
+    }
+
+    setInterval(pollIssuedCodeStatus, 3000);
 
     async function requestCompanyCode() {
         const firstName = document.getElementById('firstName');
@@ -330,7 +434,9 @@
                 return;
             }
 
+            requestedEmails.add(workEmail.value.trim().toLowerCase());
             showToast(data.message, 'success');
+            pollIssuedCodeStatus();
         } catch (error) {
             console.error('Registration code request failed:', error);
             showToast('Could not contact HR. Please try again.', 'error');
@@ -339,6 +445,13 @@
 
     async function handleFormSubmit(e) {
         e.preventDefault();
+
+        const companyCodeInput = document.getElementById('companyCode');
+        if (!companyCodeInput || !companyCodeInput.value.trim()) {
+            showToast('Please enter a code. Request a code in HR', 'error');
+            if (companyCodeInput) companyCodeInput.focus();
+            return;
+        }
 
         const form = document.getElementById('registrationForm');
         const formData = new FormData(form);
@@ -380,7 +493,7 @@
 
                 form.reset();
             } else {
-                const firstError = data.message || 'Registration failed. Check your inputs.';
+                const firstError = data.message || 'Please enter a code. Request a code in HR';
                 showToast(firstError, 'error');
                 console.error('Validation errors:', data.errors);
             }
